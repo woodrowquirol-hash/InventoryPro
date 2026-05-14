@@ -1,9 +1,10 @@
 @model List<InventoryProMVC.Models.Product>
 
 @{
-    int lowStock = Model.Count(p => p.Stock <= 5);
+    int outOfStock = Model.Count(p => p.Stock == 0);
+    int lowStock = Model.Count(p => p.Stock > 0 && p.Stock <= 5);
     int mediumStock = Model.Count(p => p.Stock > 5 && p.Stock <= 15);
-    int highStock = Model.Count(p => p.Stock > 15);
+    int inStock = Model.Count(p => p.Stock > 15);
 }
 
 <!DOCTYPE html>
@@ -29,7 +30,6 @@
             overflow-x: hidden;
         }
 
-        /* SIDEBAR */
         .sidebar {
             width: 250px;
             height: 100vh;
@@ -52,7 +52,6 @@
             color: #d1d5db;
             padding: 14px 20px;
             text-decoration: none;
-            transition: 0.2s;
         }
 
         .sidebar a:hover {
@@ -72,12 +71,6 @@
             margin-bottom: 25px;
         }
 
-        .top-bar {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 20px;
-        }
-
         .search-box {
             max-width: 350px;
             padding: 10px;
@@ -90,209 +83,158 @@
             border-radius: 12px;
         }
 
-        .table td, .table th {
-            vertical-align: middle;
-        }
-
     </style>
 
 </head>
 
 <body>
 
-    <!-- SIDEBAR -->
-    <div class="sidebar">
+<!-- SIDEBAR -->
+<div class="sidebar">
 
-        <h3>📦 Small Store</h3>
+    <h3>📦 Small Store</h3>
+
+    <a href="/Products/Create">➕ Add Product</a>
+
+    <a href="javascript:void(0)" onclick="showAllProducts()">📋 All Products</a>
+
+    <a href="javascript:void(0)" onclick="filterOutOfStock()">
+        🔴 Out of Stock
+        <span class="badge bg-danger">@outOfStock</span>
+    </a>
+
+    <a href="javascript:void(0)" onclick="filterLowStock()">
+        🟡 Low Stock
+        <span class="badge bg-warning text-dark">@lowStock</span>
+    </a>
 
 
-        <a href="/Products/Create">
-            ➕ Add Product
-        </a>
+    <a href="javascript:void(0)" onclick="filterHighStock()">
+        🟢 In Stock
+        <span class="badge bg-success">@inStock</span>
+    </a>
 
-        <a href="javascript:void(0)" onclick="showAllProducts()">
-            📋 All Products
-        </a>
+</div>
 
-        <a href="javascript:void(0)" onclick="filterLowStock()">
-            🔴 Out of Stocks
-            <span class="badge bg-danger">@lowStock</span>
-        </a>
+<!-- MAIN -->
+<div class="main-content">
 
-        <a href="javascript:void(0)" onclick="filterMediumStock()">
-            🟡 Low Stocks
-            <span class="badge bg-warning text-dark">@mediumStock</span>
-        </a>
+    <h1 class="page-title">📦 TINDAHAN NI ALING NENA</h1>
 
-        <a href="javascript:void(0)" onclick="filterHighStock()">
-            🟢 In Stocks
-            <span class="badge bg-success">@highStock</span>
-        </a>
+    <!-- SEARCH -->
+    <input type="text"
+           id="searchInput"
+           class="form-control search-box mb-3"
+           placeholder="🔍 Search product..." />
 
-    </div>
+    <!-- TABLE -->
+    <div class="table-container">
 
-    <!-- MAIN CONTENT -->
-    <div class="main-content">
+        <table class="table table-bordered table-hover">
 
-        <h1 class="page-title">📦 "TINDAHAN NI ALING NENA"</h1>
+            <thead class="table-dark">
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
 
-        <!-- DASHBOARD CARDS -->
-        <div class="row mb-4">
+            <tbody id="productTable">
 
-            <div class="col-md-4 mb-3">
-                <div class="card bg-primary text-white shadow">
-                    <div class="card-body">
-                        <h5>Total Products</h5>
-                        <h2>@Model.Count()</h2>
-                    </div>
-                </div>
-            </div>
+                @foreach (var item in Model)
+                {
+                    <tr data-stock="@item.Stock">
 
-            <div class="col-md-4 mb-3">
-                <div class="card bg-warning text-dark shadow">
-                    <div class="card-body">
-                        <h5>Low Stock</h5>
-                        <h2>@mediumStock</h2>
-                    </div>
-                </div>
-            </div>
+                        <td>@item.ProductName</td>
+                        <td>@item.Category</td>
+                        <td>₱@item.Price</td>
 
-            <div class="col-md-4 mb-3">
-                <div class="card bg-danger text-white shadow">
-                    <div class="card-body">
-                        <h5>Out of Stock</h5>
-                        <h2>@lowStock</h2>
-                    </div>
-                </div>
-            </div>
+                        <td>
+                            @if (item.Stock == 0)
+                            {
+                                <span style="color:red;font-weight:bold;">OUT OF STOCK</span>
+                            }
+                            else if (item.Stock <= 5)
+                            {
+                                <span style="color:#FFC107;font-weight:bold;">LOW STOCK (@item.Stock)</span>
+                            }
+                            else
+                            {
+                                <span style="color:#198754;font-weight:bold;">IN STOCK (@item.Stock)</span>
+                            }
+                        </td>
 
-        </div>
+                        <td>
+                            <a href="/Products/Edit/@item.ProductID" class="btn btn-warning btn-sm">Edit</a>
+                            <a href="/Products/Delete/@item.ProductID" class="btn btn-danger btn-sm">Delete</a>
+                        </td>
 
-        <!-- SEARCH -->
-        <div class="top-bar">
-            <input type="text"
-                   id="searchInput"
-                   class="form-control search-box"
-                   placeholder="🔍 Search product..." />
-        </div>
-
-        <!-- TABLE -->
-        <div class="table-container">
-
-            <h3>📋 Products</h3>
-
-            <table class="table table-bordered table-hover">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Product Name</th>
-                        <th>Category</th>
-                        <th>Price</th>
-                        <th>Stock</th>
-                        <th>Action</th>
                     </tr>
-                </thead>
+                }
 
-                <tbody id="productTable">
+            </tbody>
 
-                    @foreach (var item in Model)
-                    {
-                        <tr data-stock="@item.Stock">
-
-                            <td>@item.ProductName.ToUpper()</td>
-                            <td>@item.Category</td>
-                            <td>₱@item.Price</td>
-
-                            <td class="text-center">
-
-    @if (item.Stock <= 0)
-    {
-        <span style="color: red; font-weight:bold;">
-            OUT OF STOCK (@item.Stock)
-        </span>
-    }
-    else if (item.Stock <= 15)
-    {
-        <span style="color:#dc3545; font-weight:bold;">
-            LOW STOCK (@item.Stock)
-        </span>
-    }
-    else
-    {
-        <span style="color:#198754; font-weight:bold;">
-            IN STOCK (@item.Stock)
-        </span>
-    }
-
-</td>
-                            <td>
-                                <a href="/Products/Edit/@item.ProductID" class="btn btn-warning btn-sm">Edit</a>
-                                <a href="/Products/Delete/@item.ProductID" class="btn btn-danger btn-sm">Delete</a>
-                            </td>
-
-                        </tr>
-                    }
-
-                </tbody>
-
-            </table>
-
-        </div>
+        </table>
 
     </div>
 
-    <!-- SCRIPT -->
-    <script>
+</div>
 
-        const searchInput = document.getElementById("searchInput");
+<!-- SCRIPT -->
+<script>
 
-        searchInput.addEventListener("keyup", function () {
+    const searchInput = document.getElementById("searchInput");
 
-            let filter = searchInput.value.toLowerCase();
-            let rows = document.querySelectorAll("#productTable tr");
+    searchInput.addEventListener("keyup", function () {
 
-            rows.forEach(row => {
-                let text = row.innerText.toLowerCase();
-                row.style.display = text.includes(filter) ? "" : "none";
-            });
+        let filter = searchInput.value.toLowerCase();
+        let rows = document.querySelectorAll("#productTable tr");
+
+        rows.forEach(row => {
+            let text = row.innerText.toLowerCase();
+            row.style.display = text.includes(filter) ? "" : "none";
+        });
+
+    });
+
+    function showAllProducts() {
+        document.querySelectorAll("#productTable tr").forEach(r => r.style.display = "");
+    }
+
+    function filterOutOfStock() {
+        filterStockRange(0, 0);
+    }
+
+    function filterLowStock() {
+        filterStockRange(1, 5);
+    }
+
+    function filterMediumStock() {
+        filterStockRange(6, 15);
+    }
+
+    function filterHighStock() {
+        filterStockRange(16, 9999);
+    }
+
+    function filterStockRange(min, max) {
+
+        let rows = document.querySelectorAll("#productTable tr");
+
+        rows.forEach(row => {
+
+            let stock = parseInt(row.getAttribute("data-stock"));
+
+            row.style.display = (stock >= min && stock <= max) ? "" : "none";
 
         });
 
-        function filterLowStock() {
-            filterStockRange(0, 5);
-        }
+    }
 
-        function filterMediumStock() {
-            filterStockRange(6, 15);
-        }
-
-        function filterHighStock() {
-            filterStockRange(16, 9999);
-        }
-
-        function showAllProducts() {
-            let rows = document.querySelectorAll("#productTable tr");
-            rows.forEach(r => r.style.display = "");
-        }
-
-        function filterStockRange(min, max) {
-
-            let rows = document.querySelectorAll("#productTable tr");
-
-            rows.forEach(row => {
-
-                let stock = parseInt(row.getAttribute("data-stock"));
-
-                if (stock >= min && stock <= max) {
-                    row.style.display = "";
-                } else {
-                    row.style.display = "none";
-                }
-
-            });
-
-        }
-
-    </script>
+</script>
 
 </body>
 </html>
